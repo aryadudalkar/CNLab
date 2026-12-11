@@ -1,0 +1,43 @@
+#include<stdio.h>
+int min(int x, int y){
+	if(x<y)
+	return x;
+	else
+	return y;
+}
+int main(){
+	int drop = 0, mini, nsec, cap, count = 0;
+	int i, inp[25], process;
+	printf("enter the bucket size\n");
+	scanf("%d", &cap);
+	printf("enter the opertion rate\n");
+	scanf("%d", &process);
+	printf("enter the no. of seconds you want to simulate\n");
+	scanf("%d", &nsec);
+	for(i = 0; i< nsec; i++){
+		printf("enter the size of the packet entering at %d sec\n", i+1);
+		scanf("%d", &inp[i]);
+	}
+	printf("\nSecond\tRecieved\tSent\tLeft\tDropped\n");
+	for(i = 0; i<nsec; i++){
+		count = count+inp[i];
+		if(count>cap){
+			drop = count-cap;
+			count = cap;
+		}
+		mini = min(count, process);
+		printf("%d\t%d\t\t%d",i+1,inp[i], mini);
+		count = count-mini;
+		printf("\t%d\t%d\n", count, drop);
+		drop = 0;
+	}
+	for(;count!=0; i++){
+		mini = min(count, process);
+		printf("%d\t0\t\t%d", i+1, mini);
+		count = count-mini;
+		printf("\t%d\t0\n",count);
+	}
+	return 0;
+}
+
+____

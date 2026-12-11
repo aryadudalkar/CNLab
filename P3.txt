@@ -1,0 +1,124 @@
+# Create Simulator
+set ns [new Simulator]
+
+# Open trace files
+set tf [open labping.tr w]
+$ns trace-all $tf
+
+set nf [open labping.nam w]
+$ns namtrace-all $nf
+
+# Create nodes
+set n0 [$ns node]
+set n1 [$ns node]
+set n2 [$ns node]
+set n3 [$ns node]
+set n4 [$ns node]
+set n5 [$ns node]
+set n6 [$ns node]
+
+# Assign node labels
+$n0 label "Ping0"
+$n2 label "Router"
+$n4 label "Ping4"
+$n5 label "Ping5"
+$n6 label "Ping6"
+
+# Set colors for packets
+$ns color 1 Red
+$ns color 2 Blue
+
+# Create duplex links
+$ns duplex-link $n0 $n2 100Mb 300ms DropTail
+$ns duplex-link $n2 $n6 1Mb 300ms DropTail
+$ns duplex-link $n5 $n2 100Mb 300ms DropTail
+$ns duplex-link $n2 $n4 1Mb 300ms DropTail
+$ns duplex-link $n3 $n2 1Mb 300ms DropTail
+$ns duplex-link $n1 $n2 1Mb 300ms DropTail
+
+# Set queue limits
+$ns queue-limit $n0 $n2 5
+$ns queue-limit $n2 $n6 2
+$ns queue-limit $n2 $n4 3
+$ns queue-limit $n5 $n2 5
+
+# Create Ping agents
+set ping0 [new Agent/Ping]
+$ns attach-agent $n0 $ping0
+
+set ping4 [new Agent/Ping]
+$ns attach-agent $n4 $ping4
+
+set ping5 [new Agent/Ping]
+$ns attach-agent $n5 $ping5
+
+set ping6 [new Agent/Ping]
+$ns attach-agent $n6 $ping6
+
+# Configure packet sizes and intervals
+$ping0 set packetSize_ 50000
+$ping0 set interval_ 0.0001
+
+$ping5 set packetSize_ 50000
+$ping5 set interval_ 0.0001
+
+# Assign packet colors
+$ping0 set class_ 1
+$ping5 set class_ 2
+
+# Connect Ping agents
+$ns connect $ping0 $ping4
+$ns connect $ping5 $ping6
+
+# Define Ping reply procedure
+Agent/Ping instproc recv {from rtt} {
+    $self instvar node_                                                                           
+    puts "The node [$node_ id] received a reply from $from with the round trip time of $rtt"
+}
+
+# Schedule Ping0 packets
+for {set i 1} {$i <= 19} {incr i} {
+    set time [expr {$i / 10.0}]
+    $ns at $time "$ping0 send"
+}
+
+# Schedule Ping5 packets
+for {set i 1} {$i <= 19} {incr i} {
+    set time [expr {$i / 10.0}]
+    $ns at $time "$ping5 send"
+}
+
+# Finish procedure
+proc finish {} {
+    global ns nf tf
+
+    $ns flush-trace
+    close $tf
+    close $nf
+
+    exec nam labping.nam &
+    exit 0
+}
+
+# Stop simulation at 5 seconds
+$ns at 5.0 "finish"
+
+# Start simulation
+$ns run
+
+AWK FILE
+
+BEGIN {
+    count = 0
+}
+
+{
+    if ($1 == "d")
+        count++
+}
+
+END {
+    printf("The Total no of Packets Dropped due to Congestion: %d\n", count)
+}
+
+___
