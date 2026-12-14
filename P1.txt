@@ -1,79 +1,59 @@
-# Simulation parameters setup
-set val(stop) 6.0 ; # stopping time of the simulation
 
-# Initialization
-#Create a ns simulator
-set ns [new Simulator]
+from math import sqrt
 
-#Open the NS trace file
-set tracefile [open 1.tr w]
-$ns trace-all $tracefile
+# RMSE
+def rmse_metric(actual, predicted):
+    sum_error = sum((predicted[i] - actual[i])**2 for i in range(len(actual)))
+    return sqrt(sum_error / len(actual))
 
-#Open the NAM trace file
-set namfile [open 1.nam w]
-$ns namtrace-all $namfile
+# Evaluate algorithm
+def evaluate_algorithm(dataset, algorithm):
+    test_set = [[row[0], None] for row in dataset]
+    predicted = algorithm(dataset, test_set)
+    print(predicted)
+    actual = [row[-1] for row in dataset]
+    return rmse_metric(actual, predicted)
 
-# Nodes Definition
-#Create 3 nodes
-set n1 [$ns node]
-set n2 [$ns node]
-set n3 [$ns node]
+# Mean
+def mean(values):
+    return sum(values) / len(values)
 
-# Links Definition
-#Createlinks between nodes
-$ns duplex-link $n1 $n2 200Kb 60ms DropTail
-$ns queue-limit $n1 $n2 5
-$ns duplex-link $n2 $n3 500Kb 60ms DropTail
-$ns queue-limit $n2 $n3 4
-$ns duplex-link-op $n1 $n2 queuePos 0.5
-$ns duplex-link-op $n2 $n3 queuePos 0.2
+# Covariance
+def covariance(x, mean_x, y, mean_y):
+    return sum((x[i]-mean_x)*(y[i]-mean_y) for i in range(len(x))) / len(x)
 
-# Agents Definition
-#Setup a TCP connection
-set tcp0 [new Agent/TCP]
-$ns attach-agent $n1 $tcp0
-set sink1 [new Agent/TCPSink]
-$ns attach-agent $n3 $sink1
-$ns connect $tcp0 $sink1
-$tcp0 set packetSize_ 1500
+# Variance
+def variance(values, mean):
+    return sum((x-mean)**2 for x in values) / len(values)
 
-# Applications Definition
-#Setup a FTP Application over TCP connection
-set ftp0 [new Application/FTP]
-$ftp0 attach-agent $tcp0
-$ns at 0.2 "$ftp0 start"
-$ns at 5.0 "$ftp0 stop"
+# Coefficients
+def coefficients(dataset):
+    x = [row[0] for row in dataset]
+    y = [row[1] for row in dataset]
+    mx, my = mean(x), mean(y)
+    b1 = covariance(x, mx, y, my) / variance(x, mx)
+    b0 = my - b1 * mx
+    return b0, b1
 
-# Termination
-#Define a 'finish' procedure
-proc finish {} {
-global ns tracefile namfile
-$ns flush-trace
-close $tracefile
-close $namfile
-exec nam 1.nam &
-exit 0
-}
+# Linear Regression
+def simple_linear_regression(train, test):
+    b0, b1 = coefficients(train)
+    return [b0 + b1*row[0] for row in test]
 
-$ns at $val(stop) "$ns nam-end-wireless $val(stop)"
-$ns at $val(stop) "finish"
-$ns at $val(stop) "puts \"done\" ; $ns halt"
-$ns run
+# Dataset
+dataset = [[1,1], [2,3], [4,3], [3,2], [5,5]]
+x = [row[0] for row in dataset]
+y = [row[1] for row in dataset]
 
-AWK FILE
+mx, my = mean(x), mean(y)
+vx, vy = variance(x, mx), variance(y, my)
 
-BEGIN {
-count=0;
-total=0;
-} 
-{ 
-event=$1;
-if(event=="d") {
-count++;
-}
-}
-END {
-printf("No of packets dropped : %d\n",count);
-}
+print('x stats: Mean = %.3f Variance = %.3f' % (mx, vx))
+print('y stats: Mean = %.3f Variance = %.3f' % (my, vy))
+print('Covariance : %.3f' % covariance(x, mx, y, my))
 
-____
+rmse = evaluate_algorithm(dataset, simple_linear_regression)
+print('RMSE: %.3f' % rmse)
+
+b0, b1 = coefficients(dataset)
+print('Coefficients: B0 = %.3f, B1 = %.3f' % (b0, b1))
