@@ -1,94 +1,28 @@
-set ns [new Simulator]
 
-set tf [open lab2.tr w]
-$ns trace-all $tf
+import pandas as pd
+import numpy as np
 
-set nf [open lab2.nam w]
-$ns namtrace-all $nf
+data = pd.read_csv("C:/Users/ISE14/Documents/CSV_AIML/P2Data.csv")
+print(data)
 
-set n0 [$ns node]
-set n1 [$ns node]
-set n2 [$ns node]
-set n3 [$ns node]
+d = np.array(data)[:, :-1]
+target = np.array(data)[:, -1]
 
-$ns color 1 red
-$ns color 2 blue
+print("The attributes are:\n", d)
+print("The target is:", target)
 
-$n0 label "Source/TCP"
-$n1 label "Source/UDP"
-$n2 label "Router"
-$n3 label "Destination"
+def train(c, t):
+    for i, val in enumerate(t):
+        if val == "Yes":
+            specific_hypothesis = c[i].copy()
+            break
 
-$ns duplex-link $n0 $n2 200Mb 1ms DropTail
-$ns duplex-link $n1 $n2 200Mb 1ms DropTail
-$ns duplex-link $n2 $n3 200Mb 1ms DropTail
+    for i, val in enumerate(c):
+        if t[i] == "Yes":
+            for x in range(len(specific_hypothesis)):
+                if val[x] != specific_hypothesis[x]:
+                    specific_hypothesis[x] = "?"
 
-set tcp0 [new Agent/TCP]
-$ns attach-agent $n0 $tcp0
+    return specific_hypothesis
 
-set ftp0 [new Application/FTP]
-$ftp0 attach-agent $tcp0
-
-set sink3 [new Agent/TCPSink]
-$ns attach-agent $n3 $sink3
-
-set udp1 [new Agent/UDP]
-$ns attach-agent $n1 $udp1
-
-set cbr1 [new Application/Traffic/CBR]
-$cbr1 attach-agent $udp1
-
-set null3 [new Agent/Null]
-$ns attach-agent $n3 $null3
-
-$ftp0 set packetSize_ 500
-$ftp0 set interval_ 0.001
-
-$cbr1 set packetSize_ 500
-$cbr1 set interval_ 0.001
-
-$tcp0 set class_ 1
-$udp1 set class_ 2
-
-$ns connect $tcp0 $sink3
-$ns connect $udp1 $null3
-
-proc finish {} {
-    global ns nf tf
-
-    $ns flush-trace
-
-    close $nf
-    close $tf
-
-    exec nam lab2.nam &
-    exit 0
-}
-
-$ns at 0.1 "$cbr1 start"
-$ns at 0.2 "$ftp0 start"
-
-$ns at 9.5 "$cbr1 stop"
-$ns at 9.5 "$ftp0 stop"
-
-$ns at 10.0 "finish"
-
-$ns run
-
-AWK FILE
-
-BEGIN{
-tcp=0;
-udp=0;
-}
-{
-if($1=="r"&&$3=="2"&&$4=="3"&&$5=="tcp")
-tcp++;
-if($1=="r"&&$3=="2"&&$4=="3"&&$5=="cbr")
-udp++;
-}
-END{
-printf("\nTotal number of packets sent by TCP:%d\n",tcp);
-printf("\nTotal number of packetssent by UDP:%d\n",udp);
-}
-____
+print("The final hypothesis is:", train(d, target))
