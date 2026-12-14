@@ -1,54 +1,27 @@
-#include <stdio.h>
-#include <stdlib.h>
-
-void rout_table();
-int d[10][10],via[10][10];
-int i,j,k,l,m,n,g[10][10],temp[10][10],ch,cost;
-
-int main(){
-	system("clear");
-	printf("Enter the value of number of nodes:");
-	scanf("%d",&n);
-	rout_table();
-	for(i=0;i<n;i++)
-		for(j=0;j<n;j++)
-			temp[i][j]=g[i][j];
-	for(i=0;i<n;i++)
-		for(j=0;j<n;j++)
-			via[i][j]=i;
-	while(1){
-		for(i=0;i<n;i++)
-			for(j=0;j<n;j++)
-				if(d[i][j])
-				for(k=0;k<n;k++)
-					if(g[i][j]+g[k][j]<g[i][k]){
-						g[i][k]=g[i][j]+g[j][k];
-						via[i][k]=j;
-						}
-		for(i=0;i<n;i++){
-			printf("Table for router: %c\n",i+97);
-			for(j=0;j<n;j++)
-			printf("%c::%d via%c\n",j+97,g[i][j],via[i][j]+97);
-			}
-			break;
-			}
-		}
-	
-	void rout_table(){
-		printf("Enter the routing table:\n");
-		printf("\t |");
-		for(i=1;i<=n;i++)
-			printf("%c\t",i+96);
-		printf("\n");
-		for(i=0;i<=n;i++)
-		printf("--------");
-		printf("\n");
-		for(i=0;i<n;i++){
-		printf("%c |",i+97);
-		for(j=0;j<n;j++){
-		scanf("%d",&g[i][j]);
-		if(g[i][j]!=999)
-		d[i][j]=1;
-		}
-	}
-}
+# clustering dataset
+from sklearn.cluster import KMeans
+from sklearn import metrics
+import numpy as np
+import matplotlib.pyplot as plt
+x1 = np.array([3, 1, 1, 2, 1, 6, 6, 6, 5, 6, 7, 8, 9, 8, 9, 9, 8])
+x2 = np.array([5, 4, 6, 6, 5, 8, 6, 7, 6, 7, 1, 2, 1, 2, 3, 2, 3])
+plt.plot()
+plt.xlim([0, 10])
+plt.ylim([0, 10])
+plt.title('Dataset')
+plt.scatter(x1, x2)
+plt.show() #first output
+# create new plot and data
+plt.plot()
+X = np.array(list(zip(x1, x2))).reshape(len(x1), 2)
+colors = ['b', 'g', 'r']
+markers = ['o', 'v', 's']
+# KMeans algorithm
+K = 3
+kmeans_model = KMeans(n_clusters=K).fit(X)
+plt.plot()
+for i, l in enumerate(kmeans_model.labels_):
+plt.plot(x1[i], x2[i], color=colors[l], marker=markers[l],ls='None')
+plt.xlim([0, 10])
+plt.ylim([0, 10])
+plt.show()
