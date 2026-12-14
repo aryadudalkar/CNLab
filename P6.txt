@@ -1,68 +1,34 @@
-#include <stdio.h>
-#include <string.h>
-#define N strlen(g)
 
-char t[128], cs[128];
-char g[] = "10001000 0001 00001";
-int a, e, c;
+import numpy as np
+import pandas as pd
+from pgmpy.models import BayesianModel
+from pgmpy.estimators import MaximumLikelihoodEstimator
+from pgmpy.inference import VariableElimination
 
-void xor_operation(){
-    for(c = 1; c < N; c++)
-        cs[c] = (cs[c] == g[c]) ? '0' : '1';
-}
+# Load dataset
+heartDisease = pd.read_csv("C:/Users/Lochan/OneDrive/Documents/P6Data.csv")
+heartDisease = heartDisease.replace('?', np.nan)
+print(heartDisease.head())
 
-void crc(){
-    int i;
-    for(i = 0; i < N; i++)
-        cs[i] = t[i];
-    do{
-        if(cs[0] == '1')
-            xor_operation();
-        for(c = 0; c < N-1; c++)
-            cs[c] = cs[c+1];
-        cs[c] = t[i++];
-    }
-    while(i <= a + N - 1);
-}
+# Create Bayesian Network
+model = BayesianModel([
+    ('age', 'Heartdisease'),
+    ('gender', 'Heartdisease'),
+    ('exang', 'Heartdisease'),
+    ('cp', 'Heartdisease'),
+    ('Heartdisease', 'restecg'),
+    ('Heartdisease', 'chol')
+])
 
-int main(){
-    int choice, position;
-    printf("\nEnter poly: ");
-    scanf("%127s", t);
-    printf("\nGenerating polynomial is: %s", g);
-    a = strlen(t);
-    for(e = a; e < a + N - 1; e++)
-        t[e] = '0';
-    t[a + N - 1] = '\0';
-    printf("\nModified t[u] is: %s", t);
-    crc();
-    printf("\nChecksum is: ");
-    for(e = 0; e < N - 1; e++)
-        printf("%c", cs[e]);
-    for(e = a; e < a + N - 1; e++)
-        t[e] = cs[e - a];
-    t[a + N - 1] = '\0';
-    printf("\nFinal code word is: %s", t);
-    printf("\nTest Error Detection 0(yes) 1(no)?: ");
-    scanf("%d", &choice);
-    if(choice == 0){
-        printf("Enter position where error is to be inspected: ");
-        scanf("%d", &position);
-        if(position >= 0 && position < a + N - 1){
-            t[position] = (t[position] == '0') ? '1' : '0';
-            printf("Erroneous data: %s\n", t);
-        }
-        else{
-            printf("Invalid position!\n");
-            return 1;
-        }
-    }
-    crc();
-    for(e = 0; e < N - 1 && cs[e] != '1'; e++);
-    if(e < N - 1)
-        printf("Error detected\n");
-    else
-        printf("No error detected\n");
+# Train model
+model.fit(heartDisease, estimator=MaximumLikelihoodEstimator)
 
-    return 0;
-}
+# Perform inference
+infer = VariableElimination(model)
+
+# Probability queries
+print("\nProbability of HeartDisease given age=35:")
+print(infer.query(variables=['Heartdisease'], evidence={'age': 35}))
+
+print("\nProbability of HeartDisease given chol=250:")
+print(infer.query(variables=['Heartdisease'], evidence={'chol': 250}))
